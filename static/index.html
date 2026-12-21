@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Node Explorer Graph Visualizer</title>
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header with controls -->
+        <div class="header">
+            <h1>Node Explorer</h1>
+            
+            <div class="controls">
+                <!-- Drawing Mode Toggles -->
+                <button id="mode-node" class="active">Draw Node</button>
+                <button id="mode-edge">Draw Edge</button>
+                <button id="random-graph">Random Graph</button>
+                <button id="mode-clear">Clear Canvas</button>
+                
+                <!-- Pathfinding Controls -->
+                <div class="pathfinder-section">
+                    <select id="algorithm-select">
+                        <!-- Add other options below -->
+                        <option value="bfs">Breadth-First Search (BFS)</option>
+                    </select>
+                    
+                    <button id="find-path">Find Path</button>
+                </div>
+            </div>
+
+            <!-- Algorithm Steps -->
+            <!-- Later on we can implement step functionality 
+                where you can traverse the algorithm step by step -->
+
+            <!-- Metrics -->
+            <div class="metrics" id="metrics">
+                Nodes Expanded: <span id="nodes-visited">0</span> |
+                Path Length: <span id="path-length">-</span>
+            </div>
+        </div>
+
+        <!-- Main Drawing Area -->
+        <canvas id="graph-canvas" width="800" height="600"></canvas>
+        
+        <!-- Instructions -->
+        <div class="legend">
+            <p><span class="dot node-color"></span> Node (Click to add)</p>
+            <p><span class="line edge-color"></span> Edge Connection</p>
+            <p><span class="dot start-color"></span> Start Node</p>
+            <p><span class="dot end-color"></span> End Node</p>
+        </div>
+    </div>
+
+    <!-- Visualization Logic -->
+    <script type="module" src="./scripts.js"></script>
+</body>
+</html>
