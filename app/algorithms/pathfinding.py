@@ -4,11 +4,14 @@ from collections import deque
 from app.models import GraphData, NodeID
 
 #breadth first search
+#return a dict of the path & visited nodes
+    #visited nodes are needed to calculate total # of nodes explored & update graph to show all nodes explored
+    #having visited nodes be returned in order of which they are explored will be useful for implementing a step by step visualization
 def bfs(
     graph: GraphData,
     start: NodeID,
     target: NodeID,
-) -> list[NodeID] | None:
+) -> dict  | None :
 
     #Build an adjacency list: node ID -> neighboring node IDs
     #This will allows to know all of the neighbors for a given node; useful when taking a step in the bfs algorithm
@@ -20,13 +23,17 @@ def bfs(
 
     queue = deque([start])
     parent_links : dict[NodeID, NodeID | None]  = {start : None} #traces the path of previously visited nodes by parent node links; updates at each step of the bfs algorithm
-
+    visited_order: list[NodeID] = []
     while queue:
         current = queue.popleft()
+        visited_order.append(current)
 
         if current == target:
             #reconstruct path & return
-            return reconstruct_path(parent_links, target)
+            return {
+                "path" : reconstruct_path(parent_links, target), 
+                "visited" : visited_order
+            }
 
         for neighbor in neighbors[current]:
             if neighbor not in parent_links:

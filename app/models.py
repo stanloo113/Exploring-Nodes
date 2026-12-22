@@ -11,6 +11,9 @@ class GraphNode(BaseModel):
     x: float = Field(allow_inf_nan=False)
     y: float = Field(allow_inf_nan=False)
 
+    isStart: bool = False
+    isEnd: bool = False
+
 class GraphEdge(BaseModel):
     from_node: NodeID = Field(alias="from")
     to_node: NodeID = Field(alias="to")
@@ -22,3 +25,13 @@ class GraphData(BaseModel):
 
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+
+class SearchRequest(BaseModel):
+    graph: GraphData
+    start: NodeID
+    target: NodeID
+
+
+class SearchResponse(BaseModel):
+    path: list[NodeID] | None
+    visitedNodes : list[NodeID] | None
