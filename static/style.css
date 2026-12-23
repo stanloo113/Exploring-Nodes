@@ -128,6 +128,13 @@ select {
     flex-shrink: 0;
 }
 
+#search-result {
+    flex-basis: 100%;
+    overflow-wrap: anywhere;
+    font-family: 'Courier New', monospace;
+    color: var(--text-primary);
+}
+
 #graph-canvas {
     background: var(--bg-canvas);
     border: 2px solid var(--border-subtle);
@@ -179,6 +186,8 @@ select {
 .start-color { background-color: var(--accent-green); }
 .end-color { background-color: var(--accent-red); }
 .edge-color { background-color: var(--accent-edge); }
+.visited-color { background-color: #fb923c; }
+.path-color { background-color: #facc15; }
 
 @media (max-width: 900px) {
     .header {

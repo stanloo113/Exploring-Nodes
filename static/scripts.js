@@ -23,6 +23,7 @@ let mode = 'node'; // 'node' or 'edge'
 let nextNodeId = 1
 let edgeStart = null;
 let edgePointer = null;
+let searchResult = null; // { path: [node IDs], visited: [node IDs] }
 
 //initialize event listeners
 function init() {
@@ -35,6 +36,7 @@ function init() {
 
     document.getElementById('mode-node').addEventListener('click', setModeNode);
     document.getElementById('mode-edge').addEventListener('click', setModeEdge)
+    document.getElementById('find-path').addEventListener('click', findPath)
 
     // Don't pass the click event as clearGraph's optional state argument.
     document.getElementById('clear-canvas').addEventListener('click', () => clearGraph());
@@ -145,6 +147,87 @@ function setModeEdge() {
     drawGraph();
 }
 
+// Calling the Backend
+async function findPath() {
+    //check for valid start & end
+    if (graphState.startId === null || graphState.targetId === null){
+        alert("Both a start node and a target (end) node must be selected in order to find a path.");
+        return;
+    }
+
+    // Remove the previous overlay while the new search runs.
+    clearSearchResult();
+    drawGraph();
+
+    //get chosen algorithm & current graphState
+    const algo = document.getElementById("algorithm-select").value;
+
+    //looks redundant but requestBody needs to match the shape defined in models.py
+    const requestBody = {
+        graph: {
+            nodes: graphState.nodes,
+            edges: graphState.edges,
+        },
+        start: graphState.startId,
+        target: graphState.targetId,
+    };
+
+    try{
+        const response = await fetch("/api/search", {
+            method: "POST",
+            headers:{
+                "Content-Type" : "application/json",
+            },
+            body: JSON.stringify(requestBody)
+        })
+
+        if(!response.ok){
+            throw new Error(`Search request failed; ${response.status}`)
+        }
+        const result = await response.json();
+
+        searchResult = {
+            path: result.path ?? [],
+            visited: result.visitedNodes ?? [],
+        };
+
+        document.getElementById("nodes-visited").textContent =
+            searchResult.visited.length;
+
+        document.getElementById("path-length").textContent =
+            searchResult.path.length ? searchResult.path.length - 1 : "No path";
+
+        drawGraph();
+        updateSearchResultText();
+
+    } catch(e){
+        console.error(e);
+        alert("Search could not be performed. Check that backend is running")
+    }
+}
+
+function updateSearchResultText() {
+    if (typeof document === 'undefined') return;
+
+    const resultElement = document.getElementById("search-result");
+    if (!resultElement) return;
+
+    if (!searchResult) {
+        resultElement.textContent = "Run a search to see its path and visited nodes.";
+        return;
+    }
+
+    const pathText = searchResult.path.length
+        ? searchResult.path.join(" → ")
+        : "No path";
+    const visitedText = searchResult.visited.length
+        ? searchResult.visited.join(", ")
+        : "none";
+
+    resultElement.textContent = `Path: ${pathText} | Visited nodes: ${visitedText}`;
+}
+
+
 // ----- Node Operations -----
 
 // Finds the first node in the graph that is located at or within a certain distance (nodeRadius) from a given point (x, y)
@@ -164,6 +247,7 @@ export function addNode(x, y, state = graphState) {
         isEnd: false,
     };
     state.nodes.push(node);
+    clearSearchResult();
     redrawIfVisibleGraph(state);
     return node;
 }
@@ -192,6 +276,7 @@ export function addEdge(nodeA, nodeB, state = graphState) {
     };
 
     state.edges.push(edge);
+    clearSearchResult();
     redrawIfVisibleGraph(state);
 
     return edge;
@@ -225,6 +310,7 @@ export function updateNodeState(clickedOnNode, graphState){
 
     }
 
+    clearSearchResult();
     redrawIfVisibleGraph(graphState);
 }
 
@@ -244,8 +330,21 @@ export function clearGraph(state = graphState) {
     edgeStart = null;
     edgePointer = null;
 
+    clearSearchResult();
     // Redraw empty canvas
     redrawIfVisibleGraph(state);
+}
+
+function clearSearchResult() {
+    searchResult = null;
+    updateSearchResultText();
+
+    if (typeof document !== 'undefined') {
+        const visitedCount = document.getElementById("nodes-visited");
+        const pathLength = document.getElementById("path-length");
+        if (visitedCount) visitedCount.textContent = "0";
+        if (pathLength) pathLength.textContent = "-";
+    }
 }
 
 //------ Draw functions -----
@@ -270,6 +369,24 @@ function drawNode(node){
         ctx.closePath();
     }
 
+    const isOnPath = searchResult?.path.includes(node.node_id) ?? false;
+    const wasVisited = searchResult?.visited.includes(node.node_id) ?? false;
+
+    if (isOnPath || wasVisited) {
+        ctx.beginPath();
+        ctx.strokeStyle = isOnPath ? '#facc15' : '#fb923c';
+        ctx.lineWidth = isOnPath ? 4 : 3;
+        ctx.arc(
+            node.x,
+            node.y,
+            nodeRadius + (isOnPath ? 6 : 4),
+            0,
+            Math.PI * 2
+        );
+        ctx.stroke();
+        ctx.closePath();
+    }
+
     // Draw node ID
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
@@ -277,7 +394,6 @@ function drawNode(node){
     ctx.fillText(node.node_id, node.x, node.y);
 
 }
-
 
 function drawEdge(edge) {
 
@@ -356,6 +472,10 @@ function drawGraph() {
         drawEdge(edge);
     });
 
+    if (searchResult) {
+        drawPath(searchResult.path);
+    }
+
     // Show the edge being drawn under the nodes.
     drawEdgePreview();
 
@@ -369,6 +489,32 @@ function redrawIfVisibleGraph(state) {
     if (state === graphState && canvas && ctx) {
         drawGraph();
     }
+}
+
+function drawPath(path) {
+    if (!ctx || !path || path.length < 2) return;
+
+    ctx.beginPath();
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = edgeThickness + 4;
+    ctx.lineCap = "round";
+
+    for (let i = 0; i < path.length - 1; i++) {
+        const nodeA = graphState.nodes.find(
+            node => node.node_id === path[i]
+        );
+        const nodeB = graphState.nodes.find(
+            node => node.node_id === path[i + 1]
+        );
+
+        if (!nodeA || !nodeB) continue;
+
+        ctx.moveTo(nodeA.x, nodeA.y);
+        ctx.lineTo(nodeB.x, nodeB.y);
+    }
+
+    ctx.stroke();
+    ctx.closePath();
 }
 
 if (canvas) {

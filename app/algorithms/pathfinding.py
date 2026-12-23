@@ -4,14 +4,10 @@ from collections import deque
 from app.models import GraphData, NodeID
 
 #breadth first search
-#return a dict of the path & visited nodes
+#return a dict of the path & visited (in order)
     #visited nodes are needed to calculate total # of nodes explored & update graph to show all nodes explored
     #having visited nodes be returned in order of which they are explored will be useful for implementing a step by step visualization
-def bfs(
-    graph: GraphData,
-    start: NodeID,
-    target: NodeID,
-) -> dict  | None :
+def bfs(graph: GraphData,start: NodeID,target: NodeID,) -> dict  | None :
 
     #Build an adjacency list: node ID -> neighboring node IDs
     #This will allows to know all of the neighbors for a given node; useful when taking a step in the bfs algorithm
@@ -40,7 +36,10 @@ def bfs(
                 parent_links[neighbor] = current
                 queue.append(neighbor)
 
-    return None
+    return {
+        "path": None,
+        "visited": visited_order,
+    }
 
 
 #------ Helper Functions -----

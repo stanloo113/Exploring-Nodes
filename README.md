@@ -1,41 +1,82 @@
-# Exploring-Nodes
+# Exploring Nodes
 
-## Overview / Goal
-Inspired by Veritasium's Video: "Google Maps is unreasonably fast. Let me explain" 
-- (link: https://youtu.be/kS-CGkiPetQ?si=x_bQ8Q5vkBw3Thw0)
+An interactive graph visualizer and pathfinding project inspired by Veritasium's [“Google Maps is Unreasonably Fast. Let Me Explain”](https://youtu.be/kS-CGkiPetQ).
 
-This project will explore the different types of graph search algorithms and will visualize them.
+The project currently combines a browser canvas for building small graphs with a FastAPI backend that provides breadth-first search (BFS). The goal is to make graph search easier to explore and understand.
 
-## Planned Features / Implementation Roadmap
-1. Multiple Algorithms
-    - Phase 1: BFS, DFS
-    - Phase 2: Dijkstra, and A-Star 
+## Current features
 
-2. Interactive playground
-    - Draw mazes or custom weighted graphs using the UI
+- Add nodes to a canvas and mark start and end nodes by clicking them.
+- Connect nodes by dragging between them in edge mode. Edges are undirected and currently have a default weight of 1.
+- Clear the graph and start over.
+- Run BFS through the `POST /api/search` backend endpoint. The response includes the path and the order in which nodes were visited.
 
-3. Heuristic Tuning
-    -  Modify the heuristic function (e.g., Manhattan vs Euclidean distance) to see how "guesswork" affects pathfinding.
+The browser UI does not yet call the search endpoint. The “Find Path,” “Random Graph,” and metrics controls are present in the interface, but are not wired up yet.
 
-4. Performance Metrics
-    - See exactly how many nodes were visited before finding the solution.
+## Run locally
 
-5. Speed Control
-    - Adjust visualizer speed to match thought process while watching the algorithms being performed
+Python 3 and Node.js are needed to run the backend and frontend tests.
 
-## Tech Stack
-| Component | Technology |
-|-----------|------------|
-| Backend | FastAPI (Python) |
-| Frontend | HTML5 + JavaScript |
-| Visualization | Canvas API |
-| Deployment | Uvicorn / Gunicorn |
+1. Create and activate a virtual environment, then install the Python dependencies:
 
-\* Subject to change as [I] learn throughout the implementation process
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-## Key Algorithms to be Implemented
+2. Start the app from the repository root:
 
-- BFS (Breadth-First Search): Expands uniformly layer by layer. Best for grids with uniform weights.
-- DFS (Depth-First Search): Prioritizes depth over breadth. Often finds paths but not the shortest distance.
-- Dijkstra's Algorithm: Finds the absolute shortest path in weighted graphs. Visits every reachable node eventually.
-- A* (A-Star): Optimized pathfinding using a heuristic (h). Combines actual cost (g) + estimated remaining cost (h) to prioritize promising nodes.
+   ```bash
+   uvicorn app.main:app --reload
+   ```
+
+3. Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to use the canvas. FastAPI's interactive API docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+
+The canvas is served as static files by FastAPI. There is no separate frontend build step.
+
+## Search API
+
+Send a graph and start and target node IDs to `POST /api/search`:
+
+```json
+{
+  "graph": {
+    "nodes": [
+      { "node_id": "A", "x": 0, "y": 0 },
+      { "node_id": "B", "x": 100, "y": 0 },
+      { "node_id": "C", "x": 200, "y": 0 }
+    ],
+    "edges": [
+      { "from": "A", "to": "B", "weight": 1 },
+      { "from": "B", "to": "C", "weight": 1 }
+    ]
+  },
+  "start": "A",
+  "target": "C"
+}
+```
+
+A successful search returns `path` and `visitedNodes`. If the target is unreachable, `path` is `null` and `visitedNodes` is an empty array. BFS treats edges as unweighted, so the supplied edge weights do not affect the result.
+
+## Tests
+
+Run the Python tests with:
+
+```bash
+python -m pytest
+```
+
+Install the JavaScript test dependency and run the frontend tests with:
+
+```bash
+npm install
+npm test
+```
+
+## Planned work
+
+- Connect the canvas controls to the BFS endpoint and show the path and visited nodes in the visualization.
+- Add DFS, then weighted algorithms such as Dijkstra's and A*.
+- Add step-by-step playback, speed controls, and useful search metrics.
+- Add adjustable edge weights and heuristic options for weighted search.
