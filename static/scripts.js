@@ -22,18 +22,22 @@ const edgeColor = '#6b7280';
 let mode = 'node'; // 'node' or 'edge'
 let nextNodeId = 1
 let edgeStart = null;
-let edgeEnd = null;
+let edgePointer = null;
 
 //initialize event listeners
 function init() {
     canvas.addEventListener("click", handleMouseClick);
 
     canvas.addEventListener("pointerdown", handlePointerDown);
+    canvas.addEventListener("pointermove", handlePointerMove);
     canvas.addEventListener("pointerup", handlePointerUp);
     canvas.addEventListener("pointercancel", handlePointerCancel);
 
     document.getElementById('mode-node').addEventListener('click', setModeNode);
     document.getElementById('mode-edge').addEventListener('click', setModeEdge)
+
+    // Don't pass the click event as clearGraph's optional state argument.
+    document.getElementById('clear-canvas').addEventListener('click', () => clearGraph());
 }
 
 //Mouse functions
@@ -57,9 +61,16 @@ function handleMouseClick(event){
 }
 
 export function getMouseCoords(event, rect = canvas.getBoundingClientRect()){
+    // The canvas is responsive, so its displayed size may differ from its
+    // drawing-buffer size. Convert pointer coordinates into canvas pixels.
+    const displayWidth = canvas?.clientWidth || rect.width || canvas?.width || 1;
+    const displayHeight = canvas?.clientHeight || rect.height || canvas?.height || 1;
+    const borderLeft = canvas?.clientLeft || 0;
+    const borderTop = canvas?.clientTop || 0;
+
     return {
-        x: event.clientX - rect.left,
-        y: event.clientY - rect.top
+        x: (event.clientX - rect.left - borderLeft) * (canvas?.width || displayWidth) / displayWidth,
+        y: (event.clientY - rect.top - borderTop) * (canvas?.height || displayHeight) / displayHeight
     }
 }
 
@@ -77,9 +88,17 @@ function handlePointerDown(event) {
 
     // Remember the starting node
     edgeStart = clickedNode;
+    edgePointer = { x, y };
 
     // Keep receiving pointer events even outside the canvas
     canvas.setPointerCapture(event.pointerId);
+}
+
+function handlePointerMove(event) {
+    if (mode !== 'edge' || !edgeStart) return;
+
+    edgePointer = getMouseCoords(event);
+    drawGraph();
 }
 
 function handlePointerUp(event) {
@@ -98,10 +117,14 @@ function handlePointerUp(event) {
 
     // Reset the interaction
     edgeStart = null;
+    edgePointer = null;
+    drawGraph();
 }
 
 function handlePointerCancel() {
     edgeStart = null;
+    edgePointer = null;
+    drawGraph();
 }
 
 function setModeNode() {
@@ -109,6 +132,8 @@ function setModeNode() {
     document.getElementById('mode-node').classList.add('active');
     document.getElementById('mode-edge').classList.remove('active');
     edgeStart = null;
+    edgePointer = null;
+    drawGraph();
 }
 
 function setModeEdge() {
@@ -116,6 +141,8 @@ function setModeEdge() {
     document.getElementById('mode-edge').classList.add('active');
     document.getElementById('mode-node').classList.remove('active');
     edgeStart = null;
+    edgePointer = null;
+    drawGraph();
 }
 
 // ----- Node Operations -----
@@ -137,6 +164,7 @@ export function addNode(x, y, state = graphState) {
         isEnd: false,
     };
     state.nodes.push(node);
+    redrawIfVisibleGraph(state);
     return node;
 }
 
@@ -164,6 +192,7 @@ export function addEdge(nodeA, nodeB, state = graphState) {
     };
 
     state.edges.push(edge);
+    redrawIfVisibleGraph(state);
 
     return edge;
 }
@@ -195,11 +224,154 @@ export function updateNodeState(clickedOnNode, graphState){
         graphState.targetId = null
 
     }
+
+    redrawIfVisibleGraph(graphState);
+}
+
+export function clearGraph(state = graphState) {
+
+    // Clear all nodes and edges
+    state.nodes = [];
+    state.edges = [];
+
+    // Reset start and target node references
+    state.startId = null;
+    state.targetId = null;
+
+    // Reset node ID counter (optional)
+    nextNodeId = 1;
+
+    edgeStart = null;
+    edgePointer = null;
+
+    // Redraw empty canvas
+    redrawIfVisibleGraph(state);
+}
+
+//------ Draw functions -----
+function drawNode(node){
+    if (node.isStart) {
+        drawStartEndNode(node, 'start');
+    } else if (node.isEnd) {
+        drawStartEndNode(node, 'end');
+    } else {
+        ctx.beginPath();
+        ctx.fillStyle = nodeColor;
+
+        ctx.arc(
+            node.x,
+            node.y,
+            nodeRadius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    // Draw node ID
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(node.node_id, node.x, node.y);
+
 }
 
 
-//------ Draw functions -----
+function drawEdge(edge) {
+
+    const nodeA = graphState.nodes.find(
+        node => node.node_id === edge.from
+    );
+
+    const nodeB = graphState.nodes.find(
+        node => node.node_id === edge.to
+    );
+
+    if (!nodeA || !nodeB) return;
+
+    ctx.beginPath();
+
+    ctx.strokeStyle = edgeColor;
+    ctx.lineWidth = edgeThickness;
+
+    ctx.moveTo(nodeA.x, nodeA.y);
+    ctx.lineTo(nodeB.x, nodeB.y);
+
+    ctx.stroke();
+    ctx.closePath();
+}
+
+function drawEdgePreview() {
+    if (!edgeStart || !edgePointer || !ctx) return;
+
+    ctx.beginPath();
+    ctx.strokeStyle = '#00d9ff';
+    ctx.lineWidth = edgeThickness + 1;
+    ctx.setLineDash([7, 5]);
+    ctx.moveTo(edgeStart.x, edgeStart.y);
+    ctx.lineTo(edgePointer.x, edgePointer.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.closePath();
+
+    ctx.beginPath();
+    ctx.fillStyle = '#00d9ff';
+    ctx.arc(edgePointer.x, edgePointer.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.closePath();
+}
+
+function drawStartEndNode(node, startOrEnd) {
+    ctx.beginPath();
+
+    ctx.fillStyle = startOrEnd === 'start' ? startColor : endColor;
+
+    ctx.arc(
+        node.x,
+        node.y,
+        nodeRadius,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+    ctx.closePath();
+}
+
+function drawGraph() {
+    if (!canvas || !ctx) return;
+
+    // Clear previous drawing
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    // Draw edges first
+    graphState.edges.forEach(edge => {
+        drawEdge(edge);
+    });
+
+    // Show the edge being drawn under the nodes.
+    drawEdgePreview();
+
+    // Draw nodes afterward
+    graphState.nodes.forEach(node => {
+        drawNode(node);
+    });
+}
+
+function redrawIfVisibleGraph(state) {
+    if (state === graphState && canvas && ctx) {
+        drawGraph();
+    }
+}
 
 if (canvas) {
     init();
+    drawGraph();
 }

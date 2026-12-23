@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addNode,
   addEdge,
+  clearGraph,
   findNodeAt,
   getMouseCoords,
   updateNodeState,
@@ -88,6 +89,38 @@ describe("addEdge", () => {
     expect(edge).toEqual({ from: firstNode.node_id, to: secondNode.node_id, weight: 1 });
     expect(duplicate).toBeNull();
     expect(state.edges).toEqual([edge]);
+  });
+});
+
+describe("clearGraph", () => {
+  it("removes all nodes and edges and clears the start and target IDs", () => {
+    const firstNode = { node_id: 1, x: 40, y: 50, isStart: true };
+    const secondNode = { node_id: 2, x: 120, y: 50, isEnd: true };
+    const graph = {
+      nodes: [firstNode, secondNode],
+      edges: [{ from: firstNode.node_id, to: secondNode.node_id, weight: 1 }],
+      startId: firstNode.node_id,
+      targetId: secondNode.node_id,
+    };
+
+    clearGraph(graph);
+
+    expect(graph).toEqual({
+      nodes: [],
+      edges: [],
+      startId: null,
+      targetId: null,
+    });
+  });
+
+  it("resets node IDs after clearing the graph", () => {
+    const graph = { nodes: [], edges: [], startId: null, targetId: null };
+    addNode(40, 50, graph);
+
+    clearGraph(graph);
+    const newNode = addNode(80, 90, graph);
+
+    expect(newNode.node_id).toBe(1);
   });
 });
 
