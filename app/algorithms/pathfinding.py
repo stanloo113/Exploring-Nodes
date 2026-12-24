@@ -6,8 +6,8 @@ from app.models import GraphData, NodeID
 #breadth first search
 #return a dict of the path & visited (in order)
     #visited nodes are needed to calculate total # of nodes explored & update graph to show all nodes explored
-    #having visited nodes be returned in order of which they are explored will be useful for implementing a step by step visualization
-def bfs(graph: GraphData,start: NodeID,target: NodeID,) -> dict  | None :
+    #having visited nodes be returned i\n order of which they are explored will be useful for implementing a step by step visualization
+def bfs(graph: GraphData, start: NodeID, target: NodeID,) -> dict  | None :
 
     #Build an adjacency list: node ID -> neighboring node IDs
     #This will allows to know all of the neighbors for a given node; useful when taking a step in the bfs algorithm
@@ -18,7 +18,7 @@ def bfs(graph: GraphData,start: NodeID,target: NodeID,) -> dict  | None :
         return None
 
     queue = deque([start])
-    parent_links : dict[NodeID, NodeID | None]  = {start : None} #traces the path of previously visited nodes by parent node links; updates at each step of the bfs algorithm
+    parent_links : dict[NodeID, NodeID | None]  = {start : None} #traces the path of previously visited nodes by parent node links;
     visited_order: list[NodeID] = []
     while queue:
         current = queue.popleft()
@@ -41,6 +41,39 @@ def bfs(graph: GraphData,start: NodeID,target: NodeID,) -> dict  | None :
         "visited": visited_order,
     }
 
+#depth first search (dfs)
+def dfs(graph: GraphData, start: NodeID, target: NodeID) -> dict | None:
+    neighbors = build_neighbors_list(graph)
+
+    if start not in neighbors or target not in neighbors:
+        return None
+
+    parent_links: dict[NodeID, NodeID | None] = {start: None}
+    visited_order: list[NodeID] = []
+    visited: set[NodeID] = set()
+    stack = [start]
+
+    while stack:
+        current = stack.pop()
+
+        if current in visited:
+            continue
+
+        visited.add(current)
+        visited_order.append(current)
+        if current == target:
+            return {
+                "path": reconstruct_path(parent_links, target),
+                "visited": visited_order,
+            }
+
+        for neighbor in neighbors[current]:
+            if neighbor not in parent_links:
+                # Record a node's first discovery so later stack entries can't replace the parent used to reconstruct the DFS path.
+                parent_links[neighbor] = current
+                stack.append(neighbor)
+
+    return {"path": None, "visited": visited_order}
 
 #------ Helper Functions -----
 

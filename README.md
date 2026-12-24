@@ -2,16 +2,14 @@
 
 An interactive graph visualizer and pathfinding project inspired by Veritasium's [“Google Maps is Unreasonably Fast. Let Me Explain”](https://youtu.be/kS-CGkiPetQ).
 
-The project currently combines a browser canvas for building small graphs with a FastAPI backend that provides breadth-first search (BFS). The goal is to make graph search easier to explore and understand.
+The project combines a browser canvas for building small graphs with a FastAPI backend that provides breadth-first search (BFS) and depth-first search (DFS). The goal is to make graph search easier to explore and understand.
 
 ## Current features
 
 - Add nodes to a canvas and mark start and end nodes by clicking them.
 - Connect nodes by dragging between them in edge mode. Edges are undirected and currently have a default weight of 1.
 - Clear the graph and start over.
-- Run BFS through the `POST /api/search` backend endpoint. The response includes the path and the order in which nodes were visited.
-
-The browser UI does not yet call the search endpoint. The “Find Path,” “Random Graph,” and metrics controls are present in the interface, but are not wired up yet.
+- Choose BFS or DFS and run it through the `POST /api/search` backend endpoint. The response includes the path and the order in which nodes were visited.
 
 ## Run locally
 
@@ -53,11 +51,12 @@ Send a graph and start and target node IDs to `POST /api/search`:
     ]
   },
   "start": "A",
-  "target": "C"
+  "target": "C",
+  "algorithm": "bfs"
 }
 ```
 
-A successful search returns `path` and `visitedNodes`. If the target is unreachable, `path` is `null` and `visitedNodes` is an empty array. BFS treats edges as unweighted, so the supplied edge weights do not affect the result.
+A successful search returns `path` and `visitedNodes`. If the target is unreachable, `path` is `null` and `visitedNodes` contains the nodes explored. The `algorithm` field accepts `bfs` or `dfs` and defaults to `bfs` when omitted. Both algorithms treat edges as unweighted, so the supplied edge weights do not affect the result. BFS finds a shortest path in number of edges; DFS returns the first path it reaches.
 
 ## Tests
 
@@ -76,7 +75,6 @@ npm test
 
 ## Planned work
 
-- Connect the canvas controls to the BFS endpoint and show the path and visited nodes in the visualization.
-- Add DFS, then weighted algorithms such as Dijkstra's and A*.
+- Add weighted algorithms such as Dijkstra's and A*.
 - Add step-by-step playback, speed controls, and useful search metrics.
 - Add adjustable edge weights and heuristic options for weighted search.

@@ -1,5 +1,6 @@
 # Graph & Data Structures used by API
 
+from typing import Literal
 from pydantic import BaseModel, Field
 
 NodeID = str| int
@@ -30,6 +31,7 @@ class SearchRequest(BaseModel):
     graph: GraphData
     start: NodeID
     target: NodeID
+    algorithm: Literal["bfs", "dfs"] = "bfs"
 
 
 class SearchResponse(BaseModel):

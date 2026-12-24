@@ -170,6 +170,7 @@ async function findPath() {
         },
         start: graphState.startId,
         target: graphState.targetId,
+        algorithm: algo,
     };
 
     try{
